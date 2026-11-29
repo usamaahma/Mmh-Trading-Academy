@@ -2,6 +2,7 @@ import dbConnect from "@/lib/dbConnect";
 import { NextResponse } from "next/server";
 import Course from "@/models/Course";
 import { getCurrentUser, requireAdmin } from "@/lib/adminAuth";
+import { visibleCourseFilter } from "@/lib/courseVisibility";
 
 export async function GET(req) {
   try {
@@ -9,8 +10,10 @@ export async function GET(req) {
 
     // Navbar menu: every visitor sees all course names (locked ones show a lock icon).
     // Only names and IDs are exposed; course content stays protected.
+    // Hidden courses only show for admins and students already enrolled in them.
     if (req?.nextUrl?.searchParams.get("scope") === "menu") {
-      const menuCourses = await Course.find({}).select("courseName _id").sort({ createdAt: -1 }).lean();
+      const viewer = await getCurrentUser();
+      const menuCourses = await Course.find(visibleCourseFilter(viewer?.user)).select("courseName _id").sort({ createdAt: -1 }).lean();
       return NextResponse.json({ success: true, data: menuCourses });
     }
 
@@ -19,7 +22,7 @@ export async function GET(req) {
 
     // Case A: GUEST (Login nahi hai) -> Navbar ke liye sirf Names aur IDs bhej do
     if (!currentUser) {
-      const publicCourses = await Course.find({}).select("courseName _id").sort({ createdAt: -1 });
+      const publicCourses = await Course.find(visibleCourseFilter(null)).select("courseName _id").sort({ createdAt: -1 });
       return NextResponse.json({ success: true, data: publicCourses, isGuest: true });
     }
 

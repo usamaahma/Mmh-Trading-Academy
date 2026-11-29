@@ -25,6 +25,9 @@ export default function EditCoursePage() {
 
   const [courseName, setCourseName] = useState("");
   const [shortDescription, setShortDescription] = useState("");
+  const [price, setPrice] = useState("");
+  const [level, setLevel] = useState("");
+  const [isActive, setIsActive] = useState(true);
   const [sections, setSections] = useState([]);
   const [faqs, setFaqs] = useState([]);
 
@@ -36,6 +39,9 @@ export default function EditCoursePage() {
         if (json.success) {
           setCourseName(json.data.courseName);
           setShortDescription(json.data.shortDescription);
+          setPrice(json.data.price ? String(json.data.price) : "");
+          setLevel(json.data.level || "");
+          setIsActive(json.data.isActive !== false);
 
           // Ensure subheadings exist for each section even if old data doesn't have them
           const sanitizedSections = (json.data.sections || []).map((sec) => ({
@@ -62,7 +68,7 @@ export default function EditCoursePage() {
       const res = await fetch(`/api/course/${id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ courseName, shortDescription, sections, faqs }),
+        body: JSON.stringify({ courseName, shortDescription, price: Number(price) || 0, level, isActive, sections, faqs }),
       });
       if (res.ok) {
         alert("Update Successful!");
@@ -170,6 +176,36 @@ export default function EditCoursePage() {
               onChange={(e) => setShortDescription(e.target.value)}
               placeholder="SHORT DESCRIPTION"
             />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label className="block text-[10px] font-black uppercase tracking-widest text-slate-400 mb-2 ml-1">Price (USD) — 0 = not sold online</label>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  className="w-full bg-black/40 border border-white/10 p-4 rounded-xl outline-none focus:border-cyan-500 font-bold transition-all"
+                  value={price}
+                  onChange={(e) => setPrice(e.target.value)}
+                  placeholder="99"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] font-black uppercase tracking-widest text-slate-400 mb-2 ml-1">Level badge</label>
+                <input
+                  className="w-full bg-black/40 border border-white/10 p-4 rounded-xl outline-none focus:border-cyan-500 font-bold transition-all"
+                  value={level}
+                  onChange={(e) => setLevel(e.target.value)}
+                  placeholder="Entry / Master / Pro"
+                />
+              </div>
+            </div>
+            <label className="flex items-center gap-3 rounded-xl border border-white/10 bg-black/40 p-4 cursor-pointer select-none">
+              <input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} className="h-4 w-4 accent-cyan-500" />
+              <span>
+                <span className="block text-xs font-black uppercase tracking-widest text-white">Show on website &amp; sell</span>
+                <span className="block text-[11px] text-slate-500">Untick to hide this course. Students already enrolled keep their access.</span>
+              </span>
+            </label>
           </section>
 
           {/* Sections */}

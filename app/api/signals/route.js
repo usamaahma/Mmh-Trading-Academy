@@ -50,7 +50,12 @@ export async function POST(req) {
         let emailResult = { configured: false, sent: 0, failed: 0, skipped: 0 };
 
         // Only users the admin has granted signals access (plus admins) are notified.
-        const recipients = await User.find({ $or: [{ role: "ADMIN" }, { signalsAccess: true }] })
+        const recipients = await User.find({
+            $or: [
+                { role: "ADMIN" },
+                { signalsAccess: true, $or: [{ signalsExpiresAt: null }, { signalsExpiresAt: { $gt: new Date() } }] },
+            ],
+        })
             .select("_id email username role")
             .lean();
         if (recipients.length) {

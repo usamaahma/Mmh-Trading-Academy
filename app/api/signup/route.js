@@ -3,6 +3,8 @@ import User from "@/models/User";
 import bcrypt from "bcryptjs";
 import { NextResponse } from "next/server";
 import { sendSignupEmails } from "@/lib/signupEmail";
+import { REFERRAL_COOKIE } from "@/lib/affiliateConfig";
+import { findApprovedAffiliateByCode, getClientIp, hashIp } from "@/lib/affiliateService";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const USERNAME_PATTERN = /^[a-z0-9._-]{3,30}$/;
@@ -48,15 +50,23 @@ export async function POST(req) {
             return NextResponse.json({ error: `${field} is already registered` }, { status: 409 });
         }
 
+        // The new user joins the team of the partner whose referral link they used
+        // (the ?ref code on the signup page, or the referral cookie as a fallback). This is permanent.
+        const referrer = await findApprovedAffiliateByCode(body.ref)
+            || await findApprovedAffiliateByCode(req.cookies.get(REFERRAL_COOKIE)?.value);
+
         const newUser = await User.create({
             username,
             email,
             password: await bcrypt.hash(password, 12),
-            // Self-signups are always students with signals access; courses are granted only by admin.
+            // Self-signups are students. Premium signals and courses are unlocked by purchase (or by admin).
             role: "STUDENT",
             enrolledCourses: [],
-            signalsAccess: true,
+            signalsAccess: false,
             signupSource: "SELF",
+            signupIp: hashIp(getClientIp(req)),
+            referredBy: referrer?._id || null,
+            referredAt: referrer ? new Date() : undefined,
         });
 
         const emailStatus = await sendSignupEmails(newUser);

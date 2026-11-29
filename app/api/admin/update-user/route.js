@@ -51,6 +51,10 @@ export async function PUT(req) {
         }
 
         if (typeof signalsAccess === "boolean") {
+            // An admin turning access on (or off) replaces any purchased expiry date with a permanent grant.
+            if (signalsAccess !== user.signalsAccess || (signalsAccess && user.signalsExpiresAt && user.signalsExpiresAt < new Date())) {
+                user.signalsExpiresAt = null;
+            }
             user.signalsAccess = signalsAccess;
         }
 

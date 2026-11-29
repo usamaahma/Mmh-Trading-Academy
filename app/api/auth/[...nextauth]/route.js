@@ -44,6 +44,24 @@ export const authOptions = {
                 token.id = user.id;
                 token.role = user.role;
                 token.enrolledCourses = user.enrolledCourses;
+                token.refreshedAt = Date.now();
+                return token;
+            }
+
+            // Purchases are approved by an admin while the student is logged in, so refresh
+            // course access from the database at most once a minute instead of waiting for re-login.
+            if (token?.id && Date.now() - (token.refreshedAt || 0) > 60 * 1000) {
+                try {
+                    await dbConnect();
+                    const fresh = await User.findById(token.id).select("role enrolledCourses").lean();
+                    if (fresh) {
+                        token.role = fresh.role;
+                        token.enrolledCourses = (fresh.enrolledCourses || []).map(String);
+                    }
+                    token.refreshedAt = Date.now();
+                } catch (error) {
+                    console.error("Session refresh error:", error);
+                }
             }
             return token;
         },

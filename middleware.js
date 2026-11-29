@@ -25,8 +25,8 @@ export default withAuth(
             const hasAccess = token?.enrolledCourses?.includes(courseId);
 
             if (!hasAccess) {
-                // Course access nahi hai toh redirect
-                return NextResponse.redirect(new URL("/no-access", req.url));
+                // Course access nahi hai toh checkout par bhej do
+                return NextResponse.redirect(new URL(`/checkout?course=${courseId}`, req.url));
             }
         }
 
@@ -44,7 +44,9 @@ export default withAuth(
         callbacks: {
             // !!token ka matlab hai user logged in hona chahiye bas.
             // Signals, Calculator aur Courses sab ke liye login zaroori hai.
-            authorized: ({ token }) => !!token,
+            // Course pages run the check above even for guests, so a locked course opens its
+            // checkout form (which handles sign-up) instead of the login page.
+            authorized: ({ token, req }) => !!token || req.nextUrl.pathname.startsWith("/courses/"),
         },
     }
 );
@@ -53,8 +55,14 @@ export const config = {
     // Ye middleware in paths par trigger hoga
     matcher: [
         "/admin/:path*", 
-        "/courses/:path*",
-        "/signals/:path*", 
-        "/Lot-size-calculator"
+        // :path+ = only /courses/<id>; the /courses list itself is public.
+        "/courses/:path+",
+        // /signals is not listed: the page itself sends visitors without access to the
+        // signals checkout (which handles sign-up), and the signals API stays protected.
+        "/Lot-size-calculator",
+        "/orders",
+        "/affiliate/dashboard",
+        "/affiliate/commissions",
+        "/affiliate/withdrawals",
     ],
 };

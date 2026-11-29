@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useRef, useState, useEffect, useCallback } from "react";
+import React, { useRef, useState, useEffect, useCallback, useSyncExternalStore } from "react";
 import { playfair, poppins } from "@/lib/fonts";
+import { cldImage } from "@/lib/cloudinaryImage";
 import {
   ArrowRight,
   TrendingUp,
@@ -70,22 +71,53 @@ interface LandingData {
   updatedAt?: string;
 }
 
+// Student reviews (static, so defined once outside the component).
+const studentFeedback = [
+  { n: "Abdullah R.", l: "Karachi, PK", p: "+$3,400", c: "MMH SMC Mastery", pr: 92, fb: "Finally someone who teaches real SMC! The MMH course completely changed my approach. No more guessing, just pure liquidity concepts.", stars: 5, type: "success" },
+  { n: "Hira K.", l: "Lahore, PK", p: "+$5,200", c: "MSNR Framework", pr: 78, fb: "MSNR is a game changer. Entry clarity has improved 10x. Still learning but already profitable after 2 months.", stars: 5, type: "success" },
+  { n: "Bilal A.", l: "Islamabad, PK", p: "+$7,200", c: "MMH Strategies", pr: 100, fb: "Passed my 50k FTMO challenge using MMH strategies. The institutional concepts are pure gold!", stars: 5, type: "success" },
+  { n: "Fatima Z.", l: "Rawalpindi, PK", p: "+$500", c: "Smart Money Concepts", pr: 65, fb: "Great foundation course. The way they explain FVG and liquidity is unmatched. Highly recommend!", stars: 5, type: "success" },
+  { n: "Hamza M.", l: "Multan, PK", p: "+$1,500", c: "MMH Trading Academy", pr: 88, fb: "From blowing accounts to consistent profits. The risk management section saved my trading career.", stars: 5, type: "success" },
+  { n: "Sana I.", l: "Faisalabad, PK", p: "+$535", c: "MSNR Framework", pr: 55, fb: "Still in learning phase but the concepts are solid. Support team is very responsive!", stars: 4, type: "success" },
+  { n: "Usman G.", l: "Peshawar, PK", p: "+$4,100", c: "MMH Strategies", pr: 95, fb: "The signal accuracy is impressive. Following their daily analysis has been consistently profitable.", stars: 5, type: "success" },
+  { n: "Zainab T.", l: "Quetta, PK", p: "+$700", c: "SMC Fundamentals", pr: 45, fb: "Beginner friendly but still advanced. Loving the community and weekly live sessions.", stars: 4, type: "success" },
+  { n: "Shahzad A.", l: "Sialkot, PK", p: "+$9,700", c: "MMH Trading Academy", pr: 72, fb: "The displacement entry technique alone was worth the course fee. Real edge in the markets.", stars: 5, type: "success" },
+  { n: "Mehwish N.", l: "Gujranwala, PK", p: "+$2,300", c: "MSNR Framework", pr: 60, fb: "Finally understand market structure shifts. My winrate went from 40% to 65% in 3 months.", stars: 5, type: "success" },
+  { n: "Ali H.", l: "Karachi, PK", p: "+$2,100", c: "MMH Signals", pr: 40, fb: "Signals are good but sometimes late. Would love faster delivery during London session. Overall still profitable though!", stars: 4, type: "constructive" },
+  { n: "Sara K.", l: "Lahore, PK", p: "+$600", c: "MMH Trading Academy", pr: 58, fb: "Course content is 10/10 but I wish there were more live trading examples. The theory is solid but application needs more demos. Still recommend it!", stars: 4, type: "constructive" },
+];
+const FEEDBACK_COUNT = studentFeedback.length;
+const subscribeNoop = () => () => {};
+
 export default function ProfessionalForexLanding() {
   const { status: sessionStatus } = useSession();
   const scrollRef = useRef<HTMLDivElement>(null);
   const carouselRef = useRef<HTMLDivElement>(null);
-  const [isMounted, setIsMounted] = useState<boolean>(false);
+  // true in the browser, false during server rendering: avoids hydration mismatches without an effect.
+  const isMounted = useSyncExternalStore(subscribeNoop, () => true, () => false);
   const [activeSlide, setActiveSlide] = useState(0);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
   const [landingData, setLandingData] = useState<LandingData | null>(null);
+  const [shopCourses, setShopCourses] = useState<
+    { _id: string; courseName: string; shortDescription?: string; price: number; level?: string }[]
+  >([]);
+  const [signalsPrice, setSignalsPrice] = useState<number>(50);
+
+  // Courses with a price set by the admin are sold online through /checkout.
+  useEffect(() => {
+    fetch("/api/products")
+      .then((res) => res.json())
+      .then((json) => {
+        if (!json?.success) return;
+        setShopCourses((json.courses || []).filter((c: { price: number }) => c.price > 0));
+        if (json.signals?.price) setSignalsPrice(json.signals.price);
+      })
+      .catch(() => {});
+  }, []);
 
   // SECTION 7: Risk Calculator State
   const [balance, setBalance] = useState<number>(10000);
   const [riskPercent, setRiskPercent] = useState<number>(1);
   const [stopLoss, setStopLoss] = useState<number>(20);
-  const [positionSize, setPositionSize] = useState<number>(0);
-  const [riskAmount, setRiskAmount] = useState<number>(0);
-  const [currentTime, setCurrentTime] = useState(new Date());
 
   // Popup State
   const [isPopupOpen, setIsPopupOpen] = useState(false);
@@ -101,24 +133,6 @@ export default function ProfessionalForexLanding() {
     setIsPopupOpen(true);
   };
 
-  // FETCH LANDING PAGE DATA - Using useCallback
-  const fetchLandingData = useCallback(async () => {
-    try {
-      setIsLoading(true);
-      const response = await fetch('/api/landing');
-      if (response.ok) {
-        const data = await response.json();
-        setLandingData(data.data);
-        console.log(data, "landingdata");
-      } else {
-        console.error('Failed to fetch landing data');
-      }
-    } catch (error) {
-      console.error('Error fetching landing data:', error);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
 
   // SAVE LANDING PAGE DATA
   const saveLandingData = useCallback(async (data: Partial<LandingData>) => {
@@ -145,34 +159,23 @@ export default function ProfessionalForexLanding() {
     }
   }, []);
 
-  // Calculate risk - Using useCallback
-  const calculateRisk = useCallback(() => {
-    const amount = (balance * riskPercent) / 100;
-    const size = amount / (stopLoss * 10);
-    setRiskAmount(amount);
-    setPositionSize(Number(size.toFixed(2)));
-  }, [balance, riskPercent, stopLoss]);
+  // Risk calculator results are derived straight from the inputs (no extra state / re-render).
+  const riskAmount = (balance * riskPercent) / 100;
+  const positionSize = Number((riskAmount / (stopLoss * 10)).toFixed(2));
 
-  // Separate useEffect for time updates
+  // Live market data for the landing sections (fetched once; the page shows immediately meanwhile).
   useEffect(() => {
-    const timer = setInterval(() => setCurrentTime(new Date()), 60000);
-    return () => clearInterval(timer);
+    let active = true;
+    fetch("/api/landing")
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => {
+        if (active && data) setLandingData(data.data);
+      })
+      .catch((error) => console.error("Error fetching landing data:", error));
+    return () => {
+      active = false;
+    };
   }, []);
-
-  // Separate useEffect for mounting
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
-
-  // Separate useEffect for initial data fetch - runs only once
-  useEffect(() => {
-    fetchLandingData();
-  }, [fetchLandingData]);
-
-  // Separate useEffect for risk calculation - only runs when inputs change
-  useEffect(() => {
-    calculateRisk();
-  }, [calculateRisk]);
 
   const slide = (direction: "left" | "right") => {
     if (scrollRef.current) {
@@ -186,22 +189,21 @@ export default function ProfessionalForexLanding() {
   };
 
   // Carousel navigation
-  const nextSlide = useCallback(() => {
+  const nextSlide = () => {
     setActiveSlide((prev) => (prev + 1) % studentFeedback.length);
-  }, []);
+  };
 
-  const prevSlide = useCallback(() => {
+  const prevSlide = () => {
     setActiveSlide((prev) => (prev - 1 + studentFeedback.length) % studentFeedback.length);
-  }, []);
+  };
 
-  // Auto carousel movement
+  // Auto carousel movement (effects only run in the browser)
   useEffect(() => {
-    if (!isMounted) return;
     const interval = setInterval(() => {
-      nextSlide();
+      setActiveSlide((prev) => (prev + 1) % FEEDBACK_COUNT);
     }, 5000);
     return () => clearInterval(interval);
-  }, [isMounted, nextSlide]);
+  }, []);
 
   const playfairClass = playfair?.className || "serif";
   const poppinsClass = poppins?.className || "sans-serif";
@@ -223,20 +225,6 @@ export default function ProfessionalForexLanding() {
   ];
 
   // STUDENT FEEDBACK DATA (static)
-  const studentFeedback = [
-    { n: "Abdullah R.", l: "Karachi, PK", p: "+$3,400", c: "MMH SMC Mastery", pr: 92, fb: "Finally someone who teaches real SMC! The MMH course completely changed my approach. No more guessing, just pure liquidity concepts.", stars: 5, type: "success" },
-    { n: "Hira K.", l: "Lahore, PK", p: "+$5,200", c: "MSNR Framework", pr: 78, fb: "MSNR is a game changer. Entry clarity has improved 10x. Still learning but already profitable after 2 months.", stars: 5, type: "success" },
-    { n: "Bilal A.", l: "Islamabad, PK", p: "+$7,200", c: "MMH Strategies", pr: 100, fb: "Passed my 50k FTMO challenge using MMH strategies. The institutional concepts are pure gold!", stars: 5, type: "success" },
-    { n: "Fatima Z.", l: "Rawalpindi, PK", p: "+$500", c: "Smart Money Concepts", pr: 65, fb: "Great foundation course. The way they explain FVG and liquidity is unmatched. Highly recommend!", stars: 5, type: "success" },
-    { n: "Hamza M.", l: "Multan, PK", p: "+$1,500", c: "MMH Trading Academy", pr: 88, fb: "From blowing accounts to consistent profits. The risk management section saved my trading career.", stars: 5, type: "success" },
-    { n: "Sana I.", l: "Faisalabad, PK", p: "+$535", c: "MSNR Framework", pr: 55, fb: "Still in learning phase but the concepts are solid. Support team is very responsive!", stars: 4, type: "success" },
-    { n: "Usman G.", l: "Peshawar, PK", p: "+$4,100", c: "MMH Strategies", pr: 95, fb: "The signal accuracy is impressive. Following their daily analysis has been consistently profitable.", stars: 5, type: "success" },
-    { n: "Zainab T.", l: "Quetta, PK", p: "+$700", c: "SMC Fundamentals", pr: 45, fb: "Beginner friendly but still advanced. Loving the community and weekly live sessions.", stars: 4, type: "success" },
-    { n: "Shahzad A.", l: "Sialkot, PK", p: "+$9,700", c: "MMH Trading Academy", pr: 72, fb: "The displacement entry technique alone was worth the course fee. Real edge in the markets.", stars: 5, type: "success" },
-    { n: "Mehwish N.", l: "Gujranwala, PK", p: "+$2,300", c: "MSNR Framework", pr: 60, fb: "Finally understand market structure shifts. My winrate went from 40% to 65% in 3 months.", stars: 5, type: "success" },
-    { n: "Ali H.", l: "Karachi, PK", p: "+$2,100", c: "MMH Signals", pr: 40, fb: "Signals are good but sometimes late. Would love faster delivery during London session. Overall still profitable though!", stars: 4, type: "constructive" },
-    { n: "Sara K.", l: "Lahore, PK", p: "+$600", c: "MMH Trading Academy", pr: 58, fb: "Course content is 10/10 but I wish there were more live trading examples. The theory is solid but application needs more demos. Still recommend it!", stars: 4, type: "constructive" },
-  ];
 
   const getVisibleCards = () => {
     const cards = [];
@@ -247,14 +235,10 @@ export default function ProfessionalForexLanding() {
     return cards;
   };
 
-  // Course data for mapping
-  const courses = [
-    {
-      t: "SMART MONEY CONCEPTS (SMC)",
-      l: "Entry",
-      p: "$99",
-      d: "The core logic of market structure, FVG, inducement, and retail liquidity pools.",
-    },
+  type ShopCard = { t: string; l: string; p: string; d: string; href?: string };
+
+  // Fallback cards, used only until the course prices load
+  const fallbackCourses: ShopCard[] = [
     {
       t: "MSNR",
       l: "Master",
@@ -269,16 +253,33 @@ export default function ProfessionalForexLanding() {
     },
   ];
 
-  if (isLoading) {
-    return (
-      <main className={`${poppinsClass} min-h-screen bg-[#010409] text-slate-400 flex items-center justify-center`}>
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-cyan-500 mx-auto mb-4"></div>
-          <p className="text-cyan-400 text-sm uppercase tracking-wider">Loading Market Data...</p>
-        </div>
-      </main>
-    );
-  }
+  const signalsCard: ShopCard = {
+    t: "MMH Premium Signals",
+    l: "Monthly",
+    p: `$${signalsPrice}/mo`,
+    d: "Premium Forex, Stocks & Crypto setups with entry, stop loss and take profit. MMH Elite Signals stay free.",
+    href: "/checkout?product=signals",
+  };
+
+  const courses: ShopCard[] = [
+    ...(shopCourses.length
+      ? shopCourses.map((c) => ({
+          t: c.courseName,
+          l: c.level || "Course",
+          p: `$${c.price}`,
+          d: c.shortDescription || "Advanced market analysis mentorship for professional traders.",
+          href: `/checkout?course=${c._id}`,
+        }))
+      : fallbackCourses),
+    signalsCard,
+  ];
+
+  const openCourse = (course: ShopCard) => {
+    if (course.href) window.location.assign(course.href);
+    else openPopup("course", course.t);
+  };
+
+  // The page renders straight away; the live market sections fill in when /api/landing answers.
 
   return (
     <main className={`${poppinsClass} min-h-screen bg-[#010409] text-slate-400 selection:bg-cyan-500/30 overflow-x-hidden`}>
@@ -415,7 +416,7 @@ export default function ProfessionalForexLanding() {
             {courses.map((course, i) => (
               <div
                 key={i}
-                onClick={() => openPopup("course", course.t)}
+                onClick={() => openCourse(course)}
                 className="min-w-[280px] md:min-w-[350px] bg-[#0D1117] border border-white/5 rounded-3xl p-8 group hover:bg-cyan-900/10 transition-all cursor-pointer"
               >
                 <span className="text-[10px] px-3 py-1 border border-cyan-500/30 text-cyan-400 rounded-full uppercase font-bold">
@@ -432,11 +433,11 @@ export default function ProfessionalForexLanding() {
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
-                      openPopup("course", course.t);
+                      openCourse(course);
                     }}
                     className="flex items-center gap-2 text-cyan-400 text-[10px] font-bold uppercase group-hover:gap-4 transition-all"
                   >
-                    View Details <ArrowRight size={14} />
+                    {course.href ? (course.href.includes("signals") ? "Subscribe" : "Enroll Now") : "View Details"} <ArrowRight size={14} />
                   </button>
                 </div>
               </div>
@@ -732,7 +733,9 @@ export default function ProfessionalForexLanding() {
                   >
                     {setup.landingChart ? (
                       <img
-                        src={setup.landingChart}
+                        src={cldImage(setup.landingChart, 600)}
+                        loading="lazy"
+                        decoding="async"
                         alt={setup.pair}
                         className="w-full h-32 object-cover rounded-xl mb-4 bg-gradient-to-br from-gray-800 to-gray-900"
                       />

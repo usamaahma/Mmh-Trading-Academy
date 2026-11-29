@@ -25,6 +25,12 @@ const CourseSchema = new mongoose.Schema(
   {
     courseName: { type: String, required: true },
     shortDescription: { type: String, default: "" },
+    // Price in USD. 0 = not for sale online (admin grants access manually).
+    price: { type: Number, default: 0, min: 0 },
+    // Badge shown on course cards, e.g. "Entry", "Master", "Pro".
+    level: { type: String, default: "" },
+    // false = hidden from the website and not for sale. Students already enrolled keep access.
+    isActive: { type: Boolean, default: true },
     sections: [SectionSchema],
     faqs: [FaqSchema],
     createdAt: { type: Date, default: Date.now },

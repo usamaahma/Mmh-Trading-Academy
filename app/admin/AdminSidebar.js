@@ -14,11 +14,16 @@ import {
   User,
   Home,
   Globe,
+  ShoppingCart,
+  Handshake,
+  X,
 } from "lucide-react";
 
-export default function AdminSidebar({ activeTab, setActiveTab }) {
+export default function AdminSidebar({ activeTab, setActiveTab, open = false, onClose = () => {} }) {
   const menuItems = [
     { id: "dashboard", label: "Overview", icon: <Home size={18} /> },
+    { id: "orders", label: "Orders & Payments", icon: <ShoppingCart size={18} /> },
+    { id: "affiliates", label: "Affiliates", icon: <Handshake size={18} /> },
     { id: "landing", label: "Landing", icon: <User size={18} /> },
     { id: "users", label: "Users", icon: <User size={18} /> },
     { id: "signals", label: "Active Signals", icon: <Zap size={18} /> },
@@ -41,14 +46,25 @@ export default function AdminSidebar({ activeTab, setActiveTab }) {
   };
 
   return (
-    <aside className="w-64 bg-[#0D1117] border-r border-white/5 flex flex-col h-screen sticky top-0">
-      <div className="p-6 border-b border-white/5">
-        <h2 className="text-cyan-500 font-black tracking-tighter text-xl italic uppercase">
-          Admin Terminal
-        </h2>
-        <p className="text-[8px] text-slate-500 uppercase tracking-widest mt-1 font-bold">
-          Control Center v3.0
-        </p>
+    <>
+    {/* Mobile backdrop */}
+    <div
+      onClick={onClose}
+      className={`fixed inset-0 z-40 bg-black/70 backdrop-blur-sm transition-opacity lg:hidden ${open ? "opacity-100" : "pointer-events-none opacity-0"}`}
+    />
+    <aside className={`fixed inset-y-0 left-0 z-50 w-64 bg-[#0D1117] border-r border-white/5 flex flex-col h-screen transition-transform duration-300 lg:sticky lg:top-0 lg:translate-x-0 ${open ? "translate-x-0" : "-translate-x-full"}`}>
+      <div className="p-6 border-b border-white/5 flex items-start justify-between">
+        <div>
+          <h2 className="text-cyan-500 font-black tracking-tighter text-xl italic uppercase">
+            Admin Terminal
+          </h2>
+          <p className="text-[8px] text-slate-500 uppercase tracking-widest mt-1 font-bold">
+            Control Center v3.0
+          </p>
+        </div>
+        <button onClick={onClose} className="lg:hidden text-slate-400 hover:text-white" aria-label="Close menu">
+          <X size={20} />
+        </button>
       </div>
 
       <nav className="flex-1 p-4 space-y-2 overflow-y-auto">
@@ -83,5 +99,6 @@ export default function AdminSidebar({ activeTab, setActiveTab }) {
         </button>
       </div>
     </aside>
+    </>
   );
 }

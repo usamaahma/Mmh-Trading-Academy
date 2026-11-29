@@ -10,7 +10,6 @@ import EliteSignalsFeed from "@/components/EliteSignalsFeed";
 
 const ELITE_TAB = "ELITE_SIGNALS";
 const TAB_LABELS = { [ELITE_TAB]: "MMH Elite Signals" };
-const ADMIN_WHATSAPP = "https://wa.me/966549357534";
 
 // Old links used ?strategy=THC_BOT; keep them working.
 const normalizeStrategy = (strategy) => (strategy === "THC_BOT" ? ELITE_TAB : strategy || "ALL");
@@ -41,7 +40,14 @@ export default function SignalsPage({ params: paramsPromise }) {
             setLoading(true);
             try {
                 const res = await fetch(`/api/signals?category=${category}`);
-                setAccessDenied(res.status === 403);
+                const locked = res.status === 401 || res.status === 403;
+                // Premium signals are paid: send visitors without access straight to the $50 payment form.
+                // The free MMH Elite Signals tab stays open for everyone.
+                if (locked && normalizeStrategy(new URLSearchParams(window.location.search).get("strategy")) !== ELITE_TAB) {
+                    window.location.replace("/checkout?product=signals");
+                    return;
+                }
+                setAccessDenied(locked);
                 const data = await res.json();
                 if (Array.isArray(data)) setSignals(data);
             } catch (err) { console.error(err); } finally { setLoading(false); }
@@ -109,14 +115,14 @@ export default function SignalsPage({ params: paramsPromise }) {
                         <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-cyan-500/10 text-cyan-400">
                             <Lock size={26} />
                         </div>
-                        <h2 className="text-xl font-black uppercase italic tracking-tight text-white md:text-2xl">Signals access required</h2>
+                        <h2 className="text-xl font-black uppercase italic tracking-tight text-white md:text-2xl">Premium signals are locked</h2>
                         <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-slate-400">
-                            Your account does not have access to premium signals yet. Contact the admin to get access.
+                            Unlock premium Forex, Stocks and Crypto signals for $50 / month. MMH Elite Signals stay free for everyone.
                         </p>
                         <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-                            <a href={ADMIN_WHATSAPP} target="_blank" rel="noreferrer" className="w-full rounded-2xl bg-cyan-500 px-6 py-3.5 text-[10px] font-black uppercase tracking-widest text-black transition-all hover:bg-white sm:w-auto">
-                                Contact Admin
-                            </a>
+                            <Link href="/checkout?product=signals" className="w-full rounded-2xl bg-cyan-500 px-6 py-3.5 text-[10px] font-black uppercase tracking-widest text-black transition-all hover:bg-white sm:w-auto">
+                                Unlock Signals · $50/month
+                            </Link>
                             <Link href="/elite-signals" className="inline-flex w-full items-center justify-center gap-2 rounded-2xl border border-amber-300/40 px-6 py-3.5 text-[10px] font-black uppercase tracking-widest text-amber-200 transition-all hover:bg-amber-300/10 sm:w-auto">
                                 <Crown size={13} /> View MMH Elite Signals
                             </Link>
