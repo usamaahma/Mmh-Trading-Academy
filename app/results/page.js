@@ -1,6 +1,7 @@
 "use client";
 import React, { useEffect, useState } from "react";
 import { Calendar, Maximize2, X, BarChart2 } from "lucide-react";
+import { cldImage } from "@/lib/cloudinaryImage";
 
 export default function CompactResults() {
     const [results, setResults] = useState([]);
@@ -71,7 +72,7 @@ export default function CompactResults() {
                                 <div className="md:w-[400px] flex gap-1 p-2 bg-black/40">
                                     {images(result).map((image) => (
                                         <div key={image.label} className="relative flex-1 overflow-hidden rounded-xl cursor-pointer" onClick={() => setSelectedImg(image.src)}>
-                                            <img src={image.src} className="w-full h-32 md:h-40 object-cover opacity-80 hover:opacity-100 transition-opacity" alt={image.label} />
+                                            <img src={cldImage(image.src, 600)} loading="lazy" decoding="async" className="w-full h-32 md:h-40 object-cover opacity-80 hover:opacity-100 transition-opacity" alt={image.label} />
                                             <div className={`absolute top-2 px-2 py-0.5 rounded text-[7px] font-black uppercase ${image.label === "Result" ? "right-2 bg-cyan-500 text-black" : "left-2 bg-black/60 text-cyan-500"}`}>{image.label}</div>
                                         </div>
                                     ))}
@@ -132,7 +133,7 @@ export default function CompactResults() {
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 p-2 bg-black/40">
                                     {images(selectedResult).map((image) => (
                                         <button key={image.label} onClick={() => setSelectedImg(image.src)} className="relative overflow-hidden rounded-2xl text-left group/img">
-                                            <img src={image.src} className="w-full h-56 sm:h-72 object-cover group-hover/img:scale-[1.02] transition-transform" alt={image.label} />
+                                            <img src={cldImage(image.src, 900)} loading="lazy" decoding="async" className="w-full h-56 sm:h-72 object-cover group-hover/img:scale-[1.02] transition-transform" alt={image.label} />
                                             <span className={`absolute top-3 left-3 px-2 py-1 rounded text-[8px] font-black uppercase ${image.label === "Result" ? "bg-cyan-500 text-black" : "bg-black/70 text-cyan-500"}`}>{image.label}</span>
                                             <span className="absolute bottom-3 right-3 flex items-center gap-1 px-2 py-1 rounded bg-black/70 text-[8px] font-black uppercase text-white">
                                                 <Maximize2 size={10} /> Full size
@@ -167,7 +168,7 @@ export default function CompactResults() {
                 {selectedImg && (
                     <div className="fixed inset-0 z-[10010] flex items-center justify-center p-4 bg-black/95 backdrop-blur-sm" onClick={() => setSelectedImg(null)}>
                         <X className="absolute top-6 right-6 text-white cursor-pointer" size={30} />
-                        <img src={selectedImg} className="max-w-full max-h-[85vh] rounded-lg shadow-2xl border border-white/10" alt="Fullscreen" />
+                        <img src={cldImage(selectedImg, 1800)} className="max-w-full max-h-[85vh] rounded-lg shadow-2xl border border-white/10" alt="Fullscreen" />
                     </div>
                 )}
             </div>

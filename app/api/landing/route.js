@@ -7,8 +7,12 @@ import { requireAdmin } from "@/lib/adminAuth";
 export async function GET() {
   await dbConnect();
   try {
-    const data = await Landing.findOne().sort({ createdAt: -1 }); // Latest data uthayega
-    return NextResponse.json({ success: true, data });
+    const data = await Landing.findOne().sort({ createdAt: -1 }).lean(); // Latest data uthayega
+    // Same for every visitor: let Vercel's CDN serve it for 60s (admin edits show within a minute).
+    return NextResponse.json(
+      { success: true, data },
+      { headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300" } }
+    );
   } catch (error) {
     return NextResponse.json({ success: false, error: error.message }, { status: 400 });
   }

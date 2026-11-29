@@ -23,6 +23,8 @@ export default function AddCoursePage() {
 
   const [courseName, setCourseName] = useState("");
   const [shortDescription, setShortDescription] = useState("");
+  const [price, setPrice] = useState("");
+  const [level, setLevel] = useState("");
   const [sections, setSections] = useState([
     {
       heading: "",
@@ -99,7 +101,7 @@ export default function AddCoursePage() {
     e.preventDefault();
     setLoading(true);
 
-    const courseData = { courseName, shortDescription, sections, faqs };
+    const courseData = { courseName, shortDescription, price: Number(price) || 0, level, sections, faqs };
 
     try {
       const res = await fetch("/api/course", {
@@ -152,6 +154,23 @@ export default function AddCoursePage() {
                 value={shortDescription}
                 onChange={(e) => setShortDescription(e.target.value)}
               />
+              <div className="grid gap-4 sm:grid-cols-2">
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  className="w-full bg-black/40 border border-white/10 p-4 rounded-xl outline-none focus:border-cyan-500 font-bold text-sm"
+                  placeholder="PRICE (USD) — 0 = NOT SOLD ONLINE"
+                  value={price}
+                  onChange={(e) => setPrice(e.target.value)}
+                />
+                <input
+                  className="w-full bg-black/40 border border-white/10 p-4 rounded-xl outline-none focus:border-cyan-500 font-bold text-sm"
+                  placeholder="LEVEL BADGE (ENTRY / MASTER / PRO)"
+                  value={level}
+                  onChange={(e) => setLevel(e.target.value)}
+                />
+              </div>
             </div>
           </section>
 

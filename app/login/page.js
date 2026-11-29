@@ -12,6 +12,14 @@ export default function LoginPage() {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
     const router = useRouter();
+    // Keep the checkout return address when switching to "create account".
+    const goToSignup = (e) => {
+        const callbackUrl = new URLSearchParams(window.location.search).get("callbackUrl");
+        if (callbackUrl?.startsWith("/") && !callbackUrl.startsWith("//")) {
+            e.preventDefault();
+            router.push(`/signup?callbackUrl=${encodeURIComponent(callbackUrl)}`);
+        }
+    };
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -100,6 +108,7 @@ export default function LoginPage() {
                     New here?{" "}
                     <Link
                         href="/signup"
+                        onClick={goToSignup}
                         className="text-cyan-500 hover:text-white transition-all duration-300 border-b border-cyan-500/20 hover:border-white pb-0.5"
                     >
                         Create an Account

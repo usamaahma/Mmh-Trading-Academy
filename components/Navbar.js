@@ -18,6 +18,10 @@ import {
   Lock,
   Bell,
   Crown,
+  Handshake,
+  ShoppingBag,
+  LayoutDashboard,
+  BarChart3,
 } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa";
 import Image from "next/image";
@@ -95,22 +99,14 @@ export default function Navbar() {
     }).catch((error) => console.error("Notification update error:", error));
   };
 
-  // 2. Course Access Logic (Alert + WhatsApp)
-  const handleCourseClick = (e, courseId, courseName) => {
-    if (status === "unauthenticated") {
-      e.preventDefault();
-      alert("Please login / Enroll first to view course details.");
-      window.location.assign("/login");
-      return;
-    }
-
+  // 2. Course Access Logic: locked courses go to checkout (it handles login/signup too).
+  const handleCourseClick = (e, courseId) => {
     if (session?.user?.role === "ADMIN") return;
 
     const isEnrolled = session?.user?.enrolledCourses?.includes(courseId);
     if (!isEnrolled) {
       e.preventDefault();
-      alert(`You haven't paid for "${courseName}".\n\nContacting Admin for access...`);
-      window.open(ADMIN_WHATSAPP, "_blank");
+      window.location.assign(`/checkout?course=${courseId}`);
     }
   };
 
@@ -179,7 +175,7 @@ export default function Navbar() {
       </div>
 
       <nav className={`transition-all duration-300 border-b ${scrolled || isOpen ? "bg-[#010409]/95 backdrop-blur-xl border-cyan-500/20" : "bg-transparent border-transparent"}`}>
-        <div className="max-w-7xl mx-auto flex items-center justify-between px-4 lg:px-10 py-4">
+        <div className="max-w-[1400px] mx-auto flex items-center justify-between gap-6 px-4 lg:px-10 py-4">
 
           {/* LOGO */}
           <Link href="/" className="flex items-center shrink-0 z-[110]">
@@ -194,11 +190,11 @@ export default function Navbar() {
           </Link>
 
           {/* --- DESKTOP NAVIGATION --- */}
-          <ul className="hidden xl:flex items-center gap-6 text-[10px] font-bold uppercase tracking-[0.15em] text-slate-400">
+          <ul className="hidden xl:flex items-center gap-7 whitespace-nowrap text-[10px] font-bold uppercase tracking-[0.15em] text-slate-400">
             {/* Public: no login needed */}
             <Link
               href="/elite-signals"
-              className="relative flex items-center gap-1.5 rounded-full border border-amber-300/50 bg-gradient-to-r from-amber-300/20 to-cyan-400/20 px-3.5 py-1.5 font-black text-amber-200 shadow-[0_0_18px_rgba(252,211,77,0.25)] transition-all hover:from-amber-300 hover:to-cyan-400 hover:text-black"
+              className="relative flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-amber-300/50 bg-gradient-to-r from-amber-300/20 to-cyan-400/20 px-3.5 py-1.5 font-black text-amber-200 shadow-[0_0_18px_rgba(252,211,77,0.25)] transition-all hover:from-amber-300 hover:to-cyan-400 hover:text-black"
             >
               <span className="absolute -right-0.5 -top-0.5 flex h-2 w-2">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-green-400 opacity-75" />
@@ -270,23 +266,42 @@ export default function Navbar() {
               </div>
             </li>
 
-            <Link href="/analysis" className="hover:text-cyan-400 transition-colors uppercase">Analysis</Link>
-            <Link href="/Lot-size-calculator" className="hover:text-cyan-400 transition-colors flex items-center gap-1.5 uppercase">
-              <Calculator size={14} className="text-cyan-500" /> Calculator
-            </Link>
             <Link href="/offers" className="text-cyan-400 font-black flex items-center gap-1 uppercase italic">
               <Zap size={12} fill="currentColor" /> Offers
             </Link>
 
-            {session?.user?.role === "ADMIN" && (
-              <Link href="/admin" className="text-orange-500 font-black border border-orange-500/20 px-3 py-1 rounded-lg hover:bg-orange-500 hover:text-white transition-all uppercase text-[9px]">
-                Admin Panel
-              </Link>
-            )}
+            {/* More: secondary links grouped to keep the bar clean */}
+            <li className="relative group py-2 cursor-pointer hover:text-cyan-400 transition-all">
+              <span className="flex items-center gap-1">More <ChevronDown size={12} className="group-hover:rotate-180 transition-transform" /></span>
+              <div className="absolute top-full right-0 pt-4 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 translate-y-2 group-hover:translate-y-0">
+                <div className="bg-[#0D1117] border border-white/10 p-2 rounded-xl w-56 shadow-2xl">
+                  {session?.user?.role === "ADMIN" && (
+                    <Link href="/admin" className="flex items-center gap-2.5 p-2.5 rounded-lg text-orange-400 hover:bg-orange-500/10 transition-colors">
+                      <LayoutDashboard size={14} /> Admin Panel
+                    </Link>
+                  )}
+                  <Link href="/analysis" className="flex items-center gap-2.5 p-2.5 rounded-lg hover:bg-cyan-500/10 hover:text-cyan-400 transition-colors">
+                    <BarChart3 size={14} className="text-cyan-500" /> Market Analysis
+                  </Link>
+                  <Link href="/Lot-size-calculator" className="flex items-center gap-2.5 p-2.5 rounded-lg hover:bg-cyan-500/10 hover:text-cyan-400 transition-colors">
+                    <Calculator size={14} className="text-cyan-500" /> Risk Calculator
+                  </Link>
+                  <div className="my-1.5 border-t border-white/5" />
+                  <Link href="/affiliate-program" className="flex items-center gap-2.5 p-2.5 rounded-lg text-amber-200 hover:bg-amber-300/10 transition-colors">
+                    <Handshake size={14} className="text-amber-300" /> Partner Program
+                  </Link>
+                  {status === "authenticated" && (
+                    <Link href="/affiliate/dashboard" className="flex items-center gap-2.5 p-2.5 rounded-lg hover:bg-cyan-500/10 hover:text-cyan-400 transition-colors">
+                      <Crown size={14} className="text-amber-300" /> Partner Dashboard
+                    </Link>
+                  )}
+                </div>
+              </div>
+            </li>
           </ul>
 
           {/* --- RIGHT ACTIONS --- */}
-          <div className="flex items-center gap-4">
+          <div className="flex shrink-0 items-center gap-3">
             {status === "authenticated" && (
               <div className="relative z-[130]">
                 <button
@@ -364,6 +379,17 @@ export default function Navbar() {
               </div>
             )}
 
+            {status === "authenticated" && (
+              <Link
+                href="/orders"
+                title="My Orders"
+                aria-label="My Orders"
+                className="hidden sm:flex items-center justify-center bg-white/5 border border-white/10 text-cyan-400 p-2.5 rounded-xl hover:bg-cyan-500 hover:text-black transition-all"
+              >
+                <ShoppingBag size={14} />
+              </Link>
+            )}
+
             {status === "authenticated" ? (
               <button
                 onClick={() => signOut()}
@@ -375,7 +401,7 @@ export default function Navbar() {
             ) : (
               <div className="hidden sm:flex items-center gap-2">
                 <Link href="/login" className="bg-cyan-500 text-black px-6 py-2.5 rounded-xl font-black text-[9px] uppercase tracking-widest hover:bg-white transition-all shadow-lg shadow-cyan-500/20">
-                  Join Academy
+                  Login
                 </Link>
                 <Link href="/signup" className="bg-white/5 border border-white/10 text-white px-5 py-2.5 rounded-xl font-black text-[9px] uppercase tracking-widest hover:bg-white hover:text-black transition-all">
                   Sign Up
@@ -448,6 +474,13 @@ export default function Navbar() {
               <Link href="/brokers" onClick={() => setIsOpen(false)} className="py-5 border-b border-white/5 text-white font-black uppercase text-xl italic">Trusted Brokers</Link>
               <Link href="/Lot-size-calculator" onClick={() => setIsOpen(false)} className="py-5 border-b border-white/5 text-white font-black uppercase text-xl italic flex items-center justify-between">Risk Calculator <Calculator size={22} className="text-cyan-500" /></Link>
               <Link href="/offers" onClick={() => setIsOpen(false)} className="py-5 border-b border-white/5 text-cyan-400 font-black uppercase text-xl italic flex items-center justify-between">Special Offers <Zap size={22} fill="currentColor" /></Link>
+              <Link href="/affiliate-program" onClick={() => setIsOpen(false)} className="py-5 border-b border-white/5 text-amber-200 font-black uppercase text-xl italic flex items-center justify-between">Partner Program <Handshake size={22} /></Link>
+              {status === "authenticated" && (
+                <>
+                  <Link href="/orders" onClick={() => setIsOpen(false)} className="py-5 border-b border-white/5 text-white font-black uppercase text-xl italic flex items-center justify-between">My Orders <ShoppingBag size={22} className="text-cyan-500" /></Link>
+                  <Link href="/affiliate/dashboard" onClick={() => setIsOpen(false)} className="py-5 border-b border-white/5 text-white font-black uppercase text-xl italic flex items-center justify-between">Partner Dashboard <Crown size={22} className="text-amber-300" /></Link>
+                </>
+              )}
             </div>
 
             <div className="mt-auto pt-10">
@@ -458,7 +491,7 @@ export default function Navbar() {
               ) : (
                 <>
                 <Link href="/login" onClick={() => setIsOpen(false)} className="bg-cyan-500 text-black w-full py-5 rounded-2xl font-black text-center uppercase tracking-widest text-xs shadow-2xl block shadow-cyan-500/20">
-                  Initialise Member Access
+                  Login
                 </Link>
                 <Link href="/signup" onClick={() => setIsOpen(false)} className="mt-3 bg-white/5 border border-white/10 text-white w-full py-5 rounded-2xl font-black text-center uppercase tracking-widest text-xs block">
                   Create New Account

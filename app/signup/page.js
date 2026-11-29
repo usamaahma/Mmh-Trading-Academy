@@ -1,10 +1,10 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import BackToHome from "@/components/BackToHome";
-import { signIn } from "next-auth/react";
+import { signIn, useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, Eye, EyeOff, Loader2, Lock, Mail, User } from "lucide-react";
+import { CheckCircle2, Eye, EyeOff, Loader2, Lock, Mail, User, Users } from "lucide-react";
 
 const inputClass =
     "w-full bg-[#010409] border border-white/10 rounded-2xl py-4 pl-12 pr-4 text-white text-sm outline-none focus:border-cyan-500/50 transition-all font-bold";
@@ -17,8 +17,45 @@ export default function SignupPage() {
     const [error, setError] = useState("");
     const [success, setSuccess] = useState("");
     const router = useRouter();
+    const { status } = useSession();
+    // Partner whose referral link brought this visitor (from ?ref=code).
+    const [team, setTeam] = useState(null);
+    const [joining, setJoining] = useState(false);
+    const [joinMessage, setJoinMessage] = useState({ type: "", text: "" });
+
+    useEffect(() => {
+        if (status === "loading") return;
+        const code = new URLSearchParams(window.location.search).get("ref");
+        if (!code) return;
+        fetch(`/api/affiliate/lookup?code=${encodeURIComponent(code)}`, { cache: "no-store" })
+            .then((r) => (r.ok ? r.json() : null))
+            .then((data) => data?.success && setTeam(data))
+            .catch(() => {});
+    }, [status]);
+
+    const joinTeam = async () => {
+        setJoining(true);
+        setJoinMessage({ type: "", text: "" });
+        const res = await fetch("/api/affiliate/join", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ code: team.code }),
+        });
+        const data = await res.json().catch(() => ({}));
+        setJoining(false);
+        if (!res.ok) setJoinMessage({ type: "error", text: data.error || "Could not join the team" });
+        else setJoinMessage({ type: "success", text: `You joined ${data.partnerName}'s team! ${team.discountPercent}% off applies to every purchase.` });
+    };
 
     const update = (field) => (e) => setForm((prev) => ({ ...prev, [field]: e.target.value }));
+    // Keep the checkout return address when switching to "login".
+    const goToLogin = (e) => {
+        const callbackUrl = new URLSearchParams(window.location.search).get("callbackUrl");
+        if (callbackUrl?.startsWith("/") && !callbackUrl.startsWith("//")) {
+            e.preventDefault();
+            router.push(`/login?callbackUrl=${encodeURIComponent(callbackUrl)}`);
+        }
+    };
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -52,6 +89,7 @@ export default function SignupPage() {
                     email: form.email.trim().toLowerCase(),
                     password: form.password,
                     website: form.website,
+                    ref: team?.code || "",
                 }),
             });
             const data = await res.json();
@@ -64,11 +102,17 @@ export default function SignupPage() {
 
             setSuccess("Welcome to MMH Trading Academy! Your account is registered. Logging you in...");
 
+            // Coming from checkout? Send the new user straight back to finish the purchase.
+            const callbackUrl = new URLSearchParams(window.location.search).get("callbackUrl");
+            const destination = callbackUrl?.startsWith("/") && !callbackUrl.startsWith("//")
+                ? callbackUrl
+                : team ? "/courses" : "/elite-signals";
+
             const login = await signIn("credentials", { username, password: form.password, redirect: false });
             if (login?.error) {
-                router.replace("/login");
+                router.replace(`/login?callbackUrl=${encodeURIComponent(destination)}`);
             } else {
-                router.replace("/elite-signals");
+                router.replace(destination);
                 router.refresh();
             }
         } catch {
@@ -90,7 +134,38 @@ export default function SignupPage() {
                     </p>
                 </div>
 
-                {success ? (
+                {team && (
+                    <div className="mb-8 rounded-2xl border border-amber-300/40 bg-gradient-to-br from-amber-300/10 to-cyan-400/10 p-4 text-center">
+                        <p className="flex items-center justify-center gap-2 text-sm font-black uppercase italic text-white">
+                            <Users size={16} className="text-amber-300" /> You&apos;re joining {team.partnerName}&apos;s team
+                        </p>
+                        <p className="mt-1 text-[11px] text-amber-100/80">
+                            Get <b className="text-green-400">{team.discountPercent}% off</b> on every course and signals purchase.
+                        </p>
+                    </div>
+                )}
+
+                {status === "authenticated" && !success ? (
+                    <div className="space-y-4 text-center">
+                        {team && !team.viewer?.teamCode && !team.viewer?.isOwnCode && !joinMessage.text && (
+                            <button onClick={joinTeam} disabled={joining}
+                                className="w-full bg-amber-300 text-black py-4 rounded-2xl font-black uppercase text-xs tracking-[0.2em] hover:bg-white transition-all flex items-center justify-center gap-2 disabled:opacity-60">
+                                {joining ? <Loader2 className="animate-spin" size={18} /> : <><Users size={16} /> Join {team.partnerName}&apos;s team</>}
+                            </button>
+                        )}
+                        {team?.viewer?.teamCode && (
+                            <p className="text-xs text-slate-400">You&apos;re already in <b className="text-white">{team.viewer.teamPartnerName}&apos;s</b> team.</p>
+                        )}
+                        {team?.viewer?.isOwnCode && <p className="text-xs text-slate-400">This is your own referral link.</p>}
+                        {joinMessage.text && (
+                            <p className={`text-xs font-bold ${joinMessage.type === "error" ? "text-red-400" : "text-green-400"}`}>{joinMessage.text}</p>
+                        )}
+                        <p className="text-sm text-slate-400">You&apos;re already logged in.</p>
+                        <Link href="/courses" className="inline-flex w-full items-center justify-center rounded-2xl border border-white/10 bg-white/5 py-4 text-xs font-black uppercase tracking-[0.2em] text-white hover:bg-white hover:text-black transition-all">
+                            Browse courses
+                        </Link>
+                    </div>
+                ) : success ? (
                     <div className="text-center space-y-4">
                         <CheckCircle2 className="mx-auto text-cyan-500" size={48} />
                         <p className="text-white font-bold">{success}</p>
@@ -173,7 +248,7 @@ export default function SignupPage() {
 
                 <p className="text-center mt-8 text-[9px] font-bold text-slate-600 uppercase tracking-widest">
                     Already registered?{" "}
-                    <Link href="/login" className="text-cyan-500 hover:text-white transition-all duration-300 border-b border-cyan-500/20 hover:border-white pb-0.5">
+                    <Link href="/login" onClick={goToLogin} className="text-cyan-500 hover:text-white transition-all duration-300 border-b border-cyan-500/20 hover:border-white pb-0.5">
                         Login
                     </Link>
                 </p>

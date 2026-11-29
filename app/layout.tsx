@@ -3,6 +3,7 @@
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import WhatsAppFloat from "@/components/whatsapp";
+import ReferralTracker from "@/components/ReferralTracker";
 import { usePathname } from "next/navigation";
 import { playfair, poppins } from "@/lib/fonts";
 import { SessionProvider } from "next-auth/react"; // 👈 Ye add kiya
@@ -21,6 +22,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className={`${poppins.className} ${playfair.variable} bg-[#010409]`}>
         {/* 🔐 SessionProvider se wrap kiya taake Auth kaam kare */}
         <SessionProvider>
+          <ReferralTracker />
           {!hideLayout && <Navbar />}
 
           <main className="min-h-screen">

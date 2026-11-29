@@ -1,7 +1,41 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Activity, ArrowDownRight, ArrowUpRight, CalendarClock, Check, ChevronDown } from "lucide-react";
+import Link from "next/link";
+import { useSession } from "next-auth/react";
+import { Activity, ArrowDownRight, ArrowUpRight, CalendarClock, Check, ChevronDown, Crown, Lock, LogIn, UserPlus } from "lucide-react";
+
+// Shown to visitors who are not logged in. Free account = free Elite Signals.
+function MembersOnlyGate() {
+    const callback = encodeURIComponent(typeof window === "undefined" ? "/elite-signals" : window.location.pathname + window.location.search);
+    return (
+        <div className="relative overflow-hidden rounded-[2rem] border border-amber-300/30 bg-[#0D1117] p-8 text-center shadow-2xl md:p-14">
+            <div className="absolute -top-20 left-1/2 h-48 w-48 -translate-x-1/2 rounded-full bg-amber-300/10 blur-[80px]" />
+            <div className="relative">
+                <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-300/10 text-amber-300">
+                    <Lock size={26} />
+                </div>
+                <p className="inline-flex items-center gap-2 rounded-full border border-green-400/30 bg-green-400/10 px-3 py-1 text-[9px] font-black uppercase tracking-[0.2em] text-green-300">
+                    <Crown size={12} /> 100% free for members
+                </p>
+                <h2 className="mt-4 text-2xl font-black uppercase italic tracking-tight text-white md:text-3xl">
+                    Log in to see MMH Elite Signals
+                </h2>
+                <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-slate-400">
+                    Live entries, stop loss and take profit levels, free with an MMH account. Create one in 30 seconds.
+                </p>
+                <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+                    <Link href={`/signup?callbackUrl=${callback}`} className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-cyan-500 px-7 py-4 text-[10px] font-black uppercase tracking-[0.2em] text-black transition-all hover:bg-white sm:w-auto">
+                        <UserPlus size={15} /> Create free account
+                    </Link>
+                    <Link href={`/login?callbackUrl=${callback}`} className="inline-flex w-full items-center justify-center gap-2 rounded-2xl border border-white/15 bg-white/5 px-7 py-4 text-[10px] font-black uppercase tracking-[0.2em] text-white transition-all hover:bg-white hover:text-black sm:w-auto">
+                        <LogIn size={15} /> Login
+                    </Link>
+                </div>
+            </div>
+        </div>
+    );
+}
 
 // Trim floating-point noise such as 4195.505000000001 -> 4195.505.
 const formatPrice = (value) => (Number.isFinite(value) ? String(Number(value.toFixed(5))) : value);
@@ -17,8 +51,10 @@ const TIME_FILTERS = [
     { key: "month", label: "Last Month", range: (todayStart) => [todayStart - 29 * DAY_MS, Infinity] },
 ];
 
-// Live MMH Elite Signals feed (bot alerts). Public: works without login.
+// Live MMH Elite Signals feed (bot alerts). Free, but only for logged-in members:
+// visitors see a login / sign-up gate instead.
 export default function EliteSignalsFeed({ showHeading = true }) {
+    const { status } = useSession();
     const [alerts, setAlerts] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
@@ -44,6 +80,7 @@ export default function EliteSignalsFeed({ showHeading = true }) {
     }, [filterOpen]);
 
     useEffect(() => {
+        if (status !== "authenticated") return;
         let active = true;
         const fetchAlerts = async () => {
             try {
@@ -67,7 +104,7 @@ export default function EliteSignalsFeed({ showHeading = true }) {
             active = false;
             clearInterval(intervalId);
         };
-    }, []);
+    }, [status]);
 
     const { counts, visibleAlerts } = useMemo(() => {
         const todayStart = new Date().setHours(0, 0, 0, 0);
@@ -82,6 +119,8 @@ export default function EliteSignalsFeed({ showHeading = true }) {
         };
     }, [alerts, timeFilter]);
     const activeLabel = TIME_FILTERS.find((filter) => filter.key === timeFilter).label;
+
+    if (status === "unauthenticated") return <MembersOnlyGate />;
 
     return (
         <section>

@@ -2,6 +2,7 @@
 import React, { useState, useEffect, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { Maximize2, X } from "lucide-react";
+import { cldImage } from "@/lib/cloudinaryImage";
 
 function AnalysisContent() {
   const searchParams = useSearchParams();
@@ -71,7 +72,9 @@ function AnalysisContent() {
                 onClick={() => setSelectedImg(item.image)}
               >
                 <img
-                  src={item.image}
+                  src={cldImage(item.image, 700)}
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity"
                   alt="Chart"
                 />
@@ -112,7 +115,7 @@ function AnalysisContent() {
             <X size={32} />
           </button>
           <img
-            src={selectedImg}
+            src={cldImage(selectedImg, 1800)}
             className="max-w-full max-h-[90vh] object-contain rounded-lg shadow-[0_0_50px_rgba(0,0,0,0.5)] border border-white/10"
             alt="Expanded Chart"
           />

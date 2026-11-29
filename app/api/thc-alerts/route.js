@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import dbConnect from "@/lib/dbConnect";
 import { createSmtpTransport, resolveSignalEmailRecipients, sendThcEmail } from "@/lib/signalEmail";
 import { handleThcAlertRequest } from "@/lib/thcAlertService";
+import { requireAuthenticated } from "@/lib/adminAuth";
 import ThcAlertEvent from "@/models/ThcAlertEvent";
 import ThcEmailDelivery from "@/models/ThcEmailDelivery";
 import User from "@/models/User";
@@ -96,6 +97,10 @@ const eventStore = {
 // Public feed for the MMH Elite Signals page; no login required.
 export async function GET() {
   try {
+    // Elite signals are free but members-only: any logged-in account can see them.
+    const denied = await requireAuthenticated();
+    if (denied) return denied;
+
     await dbConnect();
     // Only the last 30 days; MongoDB's TTL cleanup can lag by a minute or so.
     const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
